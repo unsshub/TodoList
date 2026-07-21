@@ -19,7 +19,21 @@ vi.mock('@supabase/supabase-js', () => ({
       signUp: mocks.mockSignUp,
       signOut: mocks.mockSignOut,
     },
-    from: vi.fn().mockReturnValue({ select: vi.fn().mockReturnValue({ eq: vi.fn().mockReturnValue({ eq: vi.fn().mockResolvedValue({ data: [], error: null }) }) }) }),
+    from: vi.fn().mockImplementation((table: string) => {
+      if (table === 'user_profiles') {
+        const single = vi.fn().mockResolvedValue({ data: null, error: null })
+        return { select: vi.fn().mockReturnValue({ eq: vi.fn().mockReturnValue({ single }) }) }
+      }
+      return {
+        select: vi.fn().mockReturnValue({
+          gte: vi.fn().mockReturnValue({
+            lte: vi.fn().mockReturnValue({
+              eq: vi.fn().mockResolvedValue({ data: [], error: null }),
+            }),
+          }),
+        }),
+      }
+    }),
   }),
 }))
 
@@ -34,13 +48,13 @@ describe('Auth', () => {
     expect(await screen.findByRole('heading', { name: /sign in/i })).toBeInTheDocument()
   })
 
-  it('shows today view when authenticated', async () => {
+  it('shows weekly view when authenticated', async () => {
     mocks.mockGetSession.mockResolvedValue({
       data: { session: { user: { email: 'test@test.com' } } },
       error: null,
     })
     render(<App />)
     expect(await screen.findByText('test@test.com')).toBeInTheDocument()
-    expect(screen.getByRole('heading', { name: /today/i })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: /plan your week/i })).toBeInTheDocument()
   })
 })

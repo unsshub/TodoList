@@ -1,0 +1,74 @@
+import { useEffect, useState } from 'react'
+import { supabase } from '../lib/supabase'
+import { useAuth } from '../lib/auth'
+import type { Task } from '../lib/types'
+
+export function useWeekTasks(startDate: string, endDate: string) {
+  const { user } = useAuth()
+  const [tasks, setTasks] = useState<Task[]>([])
+  const [loading, setLoading] = useState(true)
+
+  const fetchTasks = () => {
+    if (!user) return
+    setLoading(true)
+    supabase
+      .from('tasks')
+      .select('*')
+      .gte('date', startDate)
+      .lte('date', endDate)
+      .eq('user_id', user.id)
+      .then(({ data, error }) => {
+        if (error) console.error(error)
+        else if (data) setTasks(data as Task[])
+        setLoading(false)
+      })
+  }
+
+  useEffect(() => {
+    fetchTasks()
+  }, [user, startDate, endDate])
+
+  const addTask = async (title: string, date: string) => {
+    if (!title.trim() || !user) return
+    const maxPos = tasks
+      .filter((t) => t.date === date && !t.done_at)
+      .reduce((max, t) => Math.max(max, t.position), -1)
+    const { data } = await supabase
+      .from('tasks')
+      .insert({ title: title.trim(), date, user_id: user.id, position: maxPos + 1 })
+      .select()
+      .single()
+    if (data) {
+      setTasks((prev) => [...prev, data as Task])
+      return data as Task
+    }
+  }
+
+  const toggleTask = async (task: Task) => {
+    const doneAt = task.done_at ? null : new Date().toISOString()
+    const { error } = await supabase.from('tasks').update({ done_at: doneAt }).eq('id', task.id)
+    if (error) console.error(error)
+    else setTasks((prev) => prev.map((t) => (t.id === task.id ? { ...t, done_at: doneAt } : t)))
+  }
+
+  const deleteTask = async (id: string) => {
+    const { error } = await supabase.from('tasks').delete().eq('id', id)
+    if (error) console.error(error)
+    else setTasks((prev) => prev.filter((t) => t.id !== id))
+  }
+
+  const sortedTasks = [...tasks].sort((a, b) => {
+    if (a.done_at !== null && b.done_at === null) return 1
+    if (a.done_at === null && b.done_at !== null) return -1
+    if (a.position !== b.position) return a.position - b.position
+    return new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
+  })
+
+  const moveTask = async (taskId: string, newDate: string, newPosition: number) => {
+    const { error } = await supabase.from('tasks').update({ date: newDate, position: newPosition }).eq('id', taskId)
+    if (error) console.error(error)
+    else setTasks((prev) => prev.map((t) => (t.id === taskId ? { ...t, date: newDate, position: newPosition } : t)))
+  }
+
+  return { tasks: sortedTasks, loading, addTask, toggleTask, deleteTask, moveTask, fetchTasks }
+}
