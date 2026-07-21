@@ -1,7 +1,7 @@
 import { renderHook, waitFor } from '@testing-library/react'
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { AuthProvider } from '../lib/auth'
-import { useUserProfile } from '../hooks/useUserProfile'
+import { useUserProfile, resetUserProfile } from '../hooks/useUserProfile'
 import type { ReactNode } from 'react'
 
 const mocks = vi.hoisted(() => ({
@@ -26,6 +26,7 @@ function wrapper({ children }: { children: ReactNode }) {
 describe('useUserProfile', () => {
   beforeEach(() => {
     vi.clearAllMocks()
+    resetUserProfile()
     mocks.mockGetSession.mockResolvedValue({
       data: { session: { user: { id: 'user-1', email: 'test@test.com' } } },
       error: null,

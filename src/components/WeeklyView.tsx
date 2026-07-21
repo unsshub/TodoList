@@ -32,10 +32,10 @@ export function WeeklyView() {
     day: 'numeric',
   })
 
-  const handleSubmit = () => {
+  const handleSubmit = async () => {
     if (!title.trim()) return
-    addTask(title.trim(), selectedDate)
-    setTitle('')
+    const task = await addTask(title.trim(), selectedDate)
+    if (task) setTitle('')
   }
 
   return (
