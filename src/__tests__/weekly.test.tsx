@@ -55,7 +55,7 @@ describe('WeeklyView', () => {
     vi.clearAllMocks()
   })
 
-  it('renders 7 day columns with Today and Tomorrow headers', async () => {
+  it('renders 7 day sections with Today and Tomorrow headers', async () => {
     mocks.mockFrom.mockImplementation((table: string) => ({
       select: table === 'tasks' ? mockTasksSelect() : table === 'user_profiles' ? mockProfile() : vi.fn(),
     }))
@@ -69,7 +69,7 @@ describe('WeeklyView', () => {
     expect(columns).toHaveLength(7)
   })
 
-  it('shows No tasks placeholder in each empty column', async () => {
+  it('shows No tasks placeholder in each empty day section', async () => {
     mocks.mockFrom.mockImplementation((table: string) => ({
       select: table === 'tasks' ? mockTasksSelect() : table === 'user_profiles' ? mockProfile() : vi.fn(),
     }))
@@ -80,7 +80,7 @@ describe('WeeklyView', () => {
     expect(placeholders).toHaveLength(7)
   })
 
-  it('places tasks in the correct day column', async () => {
+  it('places tasks in the correct day section', async () => {
     const today = new Date().toISOString().split('T')[0]
     const task = { id: '1', title: 'Task today', date: today, position: 0, created_at: new Date().toISOString(), done_at: null }
     const tasksEq = vi.fn().mockResolvedValue({ data: [task], error: null })
@@ -239,6 +239,57 @@ describe('WeeklyView', () => {
     secondCardDiv.dispatchEvent(drop)
 
     expect(mockUpdate).toHaveBeenCalledWith(expect.objectContaining({ date: today, position: expect.any(Number) }))
+  })
+
+  it('renders a single add-task form at the top with input, date picker, and button', async () => {
+    mocks.mockFrom.mockImplementation((table: string) => ({
+      select: table === 'tasks' ? mockTasksSelect() : table === 'user_profiles' ? mockProfile() : vi.fn(),
+    }))
+
+    renderWeeklyView()
+
+    const input = screen.getByPlaceholderText(/add task/i)
+    expect(input).toBeInTheDocument()
+
+    const datePicker = screen.getByDisplayValue(new Date().toISOString().split('T')[0])
+    expect(datePicker).toBeInTheDocument()
+    expect(datePicker).toHaveAttribute('type', 'date')
+
+    const addButton = screen.getByRole('button', { name: /add task/i })
+    expect(addButton).toBeInTheDocument()
+  })
+
+  it('creates a task on form submit with the selected date', async () => {
+    const today = new Date().toISOString().split('T')[0]
+    const tomorrow = new Date(Date.now() + 86400000).toISOString().split('T')[0]
+    const newTask = { id: 'new-1', title: 'Buy milk', date: tomorrow, position: 0, created_at: new Date().toISOString(), done_at: null }
+    const mockSingle = vi.fn().mockResolvedValue({ data: newTask, error: null })
+    const mockSelectOnInsert = vi.fn().mockReturnValue({ single: mockSingle })
+    const mockInsert = vi.fn().mockReturnValue({ select: mockSelectOnInsert })
+    mocks.mockFrom.mockImplementation((table: string) => ({
+      select: table === 'tasks' ? mockTasksSelect() : table === 'user_profiles' ? mockProfile() : vi.fn(),
+      insert: table === 'tasks' ? mockInsert : vi.fn(),
+    }))
+
+    renderWeeklyView()
+
+    const input = screen.getByPlaceholderText(/add task/i)
+    const datePicker = screen.getByDisplayValue(today)
+    const addButton = screen.getByRole('button', { name: /add task/i })
+
+    await userEvent.type(input, 'Buy milk')
+    await userEvent.clear(datePicker)
+    await userEvent.type(datePicker, tomorrow)
+    await userEvent.click(addButton)
+
+    expect(mockInsert).toHaveBeenCalledWith({
+      title: 'Buy milk',
+      date: tomorrow,
+      user_id: 'user-1',
+      position: 0,
+    })
+    const tomorrowColumn = screen.getByRole('region', { name: 'Tomorrow' })
+    expect(await within(tomorrowColumn).findByText('Buy milk')).toBeInTheDocument()
   })
 
   it('displays open tasks before done tasks', async () => {
