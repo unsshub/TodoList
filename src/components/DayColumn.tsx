@@ -110,7 +110,7 @@ export function DayColumn({ date, today, tasks, onToggleTask, onDeleteTask, onMo
               onClick={() => onToggleTask(task)}
               className="shrink-0 w-4 h-4 rounded border border-zinc-300 dark:border-zinc-600 hover:border-accent-500 dark:hover:border-emerald-400 transition-colors"
             />
-            <span className="flex-1 text-xl text-zinc-900 dark:text-zinc-100 truncate">{task.title}</span>
+            <span className="flex-1 text-3xl text-zinc-900 dark:text-zinc-100 truncate">{task.title}</span>
             <button
               type="button"
               aria-label="Delete task"
