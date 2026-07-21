@@ -1,25 +1,24 @@
 # TodoList — Domain Glossary
 
 ## User
-A single person authenticated via email/password (Supabase Auth). Manages their own tasks across multiple lists.
-
-## List
-A named collection of Tasks with an emoji. A User can have zero or more Lists. Lists are independent of each other.
+A single person authenticated via email/password (Supabase Auth). Manages their own tasks organized by date.
 
 ## Task
-An atomic piece of work. Belongs to exactly one List. Tasks can be toggled between open and done, or deleted individually. Tasks are also removed when their parent List is deleted (user can choose to delete all tasks or select specific ones to keep).
+An atomic piece of work. Belongs to exactly one date. Tasks can be toggled between open and done, reordered within a day, or moved between days.
 
 - **title**: short description of the work
+- **date**: the day this task belongs to (YYYY-MM-DD, always set)
+- **position**: float used for ordering within a day. When inserting between two tasks, the new position is the midpoint of its neighbors.
 - **createdAt**: timestamp when the Task was created
 - **doneAt**: timestamp when the Task was last marked done; cleared if unchecked
-- **dueAt**: optional deadline date
 
-A Task is either **open** (`doneAt` is null) or **done** (`doneAt` is set).
+A Task is either **open** (`doneAt` is null) or **done** (`doneAt` is set). When done, its title is displayed with strikethrough and an accent-colored checkmark.
 
-When a Task is done, its title is displayed with strikethrough. A done Task can be unchecked, which clears `doneAt` and removes the strikethrough.
+## Week
+A rolling 7-day window: today through today+6. This is the primary view of the app. Each day is a column showing its tasks.
+
+## UserProfile
+A per-user preference record stored in Supabase. Contains the user's chosen **accent color** (`orange`, `pink`, `blue`, or `green`) used for completed-task checkmarks.
 
 ## Display Order
-Within a List, Tasks are sorted: **open first, done after** (each group by `createdAt` descending).
-
-## Today View
-An aggregate view showing all Tasks across all Lists whose `dueAt` matches the current date.
+Within a day, Tasks are sorted: **open first, done after** (each group by `position` ascending, then `createdAt` descending).

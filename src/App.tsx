@@ -1,10 +1,8 @@
-import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom'
+import { BrowserRouter, Routes, Route } from 'react-router-dom'
 import { AuthProvider, useAuth } from './lib/auth'
 import { AuthPage } from './components/AuthPage'
 import { Layout } from './components/Layout'
-import { TodoApp } from './components/TodoApp'
-import { TasksView } from './components/TasksView'
-import { TodayView } from './components/TodayView'
+import { WeeklyView } from './components/WeeklyView'
 
 function AppInner() {
   const { user, loading } = useAuth()
@@ -15,18 +13,15 @@ function AppInner() {
   return (
     <Routes>
       <Route element={<Layout />}>
-        <Route path="/" element={<TodayView />} />
-        <Route path="/lists" element={<TodoApp />} />
-        <Route path="/list/:id" element={<TasksView />} />
+        <Route path="/" element={<WeeklyView />} />
       </Route>
-      <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
   )
 }
 
 function App() {
   return (
-    <BrowserRouter>
+    <BrowserRouter basename="/TodoList">
       <AuthProvider>
         <AppInner />
       </AuthProvider>
