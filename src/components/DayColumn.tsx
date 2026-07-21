@@ -86,8 +86,8 @@ export function DayColumn({ date, today, tasks, onToggleTask, onDeleteTask, onMo
       onDrop={handleDropOnContainer}
     >
       <div className="flex flex-col">
-        <span className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">{label}</span>
-        <span className="text-xs text-zinc-400 dark:text-zinc-500">{formatted}</span>
+        <span className="text-xl font-semibold text-zinc-900 dark:text-zinc-100">{label}</span>
+        <span className="text-base text-zinc-400 dark:text-zinc-500">{formatted}</span>
       </div>
 
       <div className="flex flex-col gap-1">
@@ -110,7 +110,7 @@ export function DayColumn({ date, today, tasks, onToggleTask, onDeleteTask, onMo
               onClick={() => onToggleTask(task)}
               className="shrink-0 w-4 h-4 rounded border border-zinc-300 dark:border-zinc-600 hover:border-accent-500 dark:hover:border-emerald-400 transition-colors"
             />
-            <span className="flex-1 text-sm text-zinc-900 dark:text-zinc-100 truncate">{task.title}</span>
+            <span className="flex-1 text-xl text-zinc-900 dark:text-zinc-100 truncate">{task.title}</span>
             <button
               type="button"
               aria-label="Delete task"
