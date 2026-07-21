@@ -96,34 +96,6 @@ describe('WeeklyView', () => {
     expect(await within(todayColumn).findByText('Task today')).toBeInTheDocument()
   })
 
-  it('creates a task in the Today column on submit', async () => {
-    const today = new Date().toISOString().split('T')[0]
-    const mockSingle = vi.fn().mockResolvedValue({
-      data: { id: 'new-1', title: 'Buy milk', date: today, position: 0, created_at: new Date().toISOString(), done_at: null },
-      error: null,
-    })
-    const mockSelectOnInsert = vi.fn().mockReturnValue({ single: mockSingle })
-    const mockInsert = vi.fn().mockReturnValue({ select: mockSelectOnInsert })
-    mocks.mockFrom.mockImplementation((table: string) => ({
-      select: table === 'tasks' ? mockTasksSelect() : table === 'user_profiles' ? mockProfile() : vi.fn(),
-      insert: table === 'tasks' ? mockInsert : vi.fn(),
-    }))
-
-    renderWeeklyView()
-
-    const todayColumn = await screen.findByRole('region', { name: 'Today' })
-    const input = within(todayColumn).getByPlaceholderText(/add task/i)
-    await userEvent.type(input, 'Buy milk{enter}')
-
-    expect(mockInsert).toHaveBeenCalledWith({
-      title: 'Buy milk',
-      date: today,
-      user_id: 'user-1',
-      position: 0,
-    })
-    expect(await within(todayColumn).findByText('Buy milk')).toBeInTheDocument()
-  })
-
   it('toggles a task done and shows strikethrough', async () => {
     const today = new Date().toISOString().split('T')[0]
     const task = { id: '1', title: 'Buy milk', date: today, position: 0, created_at: new Date().toISOString(), done_at: null }

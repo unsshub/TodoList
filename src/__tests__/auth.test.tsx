@@ -40,6 +40,7 @@ vi.mock('@supabase/supabase-js', () => ({
 describe('Auth', () => {
   beforeEach(() => {
     vi.clearAllMocks()
+    window.history.pushState({}, '', '/TodoList/')
   })
 
   it('shows login page when not authenticated', async () => {

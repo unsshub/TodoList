@@ -21,7 +21,7 @@ function AppInner() {
 
 function App() {
   return (
-    <BrowserRouter>
+    <BrowserRouter basename="/TodoList">
       <AuthProvider>
         <AppInner />
       </AuthProvider>

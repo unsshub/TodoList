@@ -1,5 +1,4 @@
 import { useState, useCallback } from 'react'
-import { useAuth } from '../lib/auth'
 import { calcInsertPosition } from '../lib/position'
 import { ACCENT_PALETTE } from '../lib/colors'
 import type { Task } from '../lib/types'
@@ -23,25 +22,16 @@ interface DayColumnProps {
   date: string
   today: string
   tasks: Task[]
-  onAddTask: (title: string, date: string) => void
   onToggleTask: (task: Task) => void
   onDeleteTask: (id: string) => void
   onMoveTask: (taskId: string, newDate: string, newPosition: number) => void
   accentColor?: AccentColor
 }
 
-export function DayColumn({ date, today, tasks, onAddTask, onToggleTask, onDeleteTask, onMoveTask, accentColor = 'blue' }: DayColumnProps) {
-  const { user } = useAuth()
+export function DayColumn({ date, today, tasks, onToggleTask, onDeleteTask, onMoveTask, accentColor = 'blue' }: DayColumnProps) {
   const label = getDayLabel(date, today)
   const formatted = formatDate(date)
-  const [title, setTitle] = useState('')
   const [dragOverIdx, setDragOverIdx] = useState<number | null>(null)
-
-  const handleSubmit = () => {
-    if (!title.trim()) return
-    onAddTask(title.trim(), date)
-    setTitle('')
-  }
 
   const handleDragStart = useCallback((e: React.DragEvent, taskId: string) => {
     e.dataTransfer.setData('text/plain', taskId)
@@ -91,7 +81,7 @@ export function DayColumn({ date, today, tasks, onAddTask, onToggleTask, onDelet
     <div
       role="region"
       aria-label={label}
-      className="w-[240px] flex flex-col gap-3 shrink-0"
+      className="flex flex-col gap-3"
       onDragOver={handleDragOver}
       onDrop={handleDropOnContainer}
     >
@@ -100,17 +90,7 @@ export function DayColumn({ date, today, tasks, onAddTask, onToggleTask, onDelet
         <span className="text-xs text-zinc-400 dark:text-zinc-500">{formatted}</span>
       </div>
 
-      {user && (
-        <input
-          placeholder="Add task"
-          value={title}
-          onChange={(e) => setTitle(e.target.value)}
-          onKeyDown={(e) => e.key === 'Enter' && handleSubmit()}
-          className="w-full rounded-lg border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 px-3 py-2 text-sm text-zinc-900 dark:text-zinc-100 placeholder:text-zinc-400 dark:placeholder:text-zinc-500 focus:outline-none focus:ring-2 focus:ring-accent-500/20 dark:focus:ring-emerald-500/20 focus:border-accent-500 dark:focus:border-emerald-500 transition-colors"
-        />
-      )}
-
-      <div className="flex flex-col gap-1 min-h-[80px]">
+      <div className="flex flex-col gap-1">
         {openTasks.map((task, i) => (
           <div
             key={task.id}

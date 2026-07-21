@@ -19,7 +19,7 @@ function getWeekDates(todayStr: string): string[] {
 export function WeeklyView() {
   const todayStr = getTodayStr()
   const dates = getWeekDates(todayStr)
-  const { tasks, addTask, toggleTask, deleteTask, moveTask } = useWeekTasks(dates[0], dates[6])
+  const { tasks, toggleTask, deleteTask, moveTask } = useWeekTasks(dates[0], dates[6])
   const { accentColor } = useUserProfile()
 
   const today = new Date().toLocaleDateString('en-US', {
@@ -39,14 +39,13 @@ export function WeeklyView() {
         </div>
       </div>
 
-      <div className="flex gap-4 overflow-x-auto pb-4">
+      <div className="grid grid-cols-7 gap-4">
         {dates.map((date) => (
           <DayColumn
             key={date}
             date={date}
             today={todayStr}
             tasks={tasks.filter((t) => t.date === date)}
-            onAddTask={addTask}
             onToggleTask={toggleTask}
             onDeleteTask={deleteTask}
             onMoveTask={moveTask}
