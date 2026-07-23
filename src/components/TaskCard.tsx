@@ -6,13 +6,13 @@ import type { AccentColor } from '../lib/colors'
 export interface TaskCardProps {
   task: Task
   accentColor: AccentColor
-  isExpanded: boolean
+  isExpanded?: boolean
   onToggle: (task: Task) => void
   onDelete: (id: string) => void
-  onUpdateNotes: (taskId: string, notes: string) => void
+  onUpdateNotes?: (taskId: string, notes: string) => void
 }
 
-export function TaskCard({ task, accentColor, isExpanded, onToggle, onDelete, onUpdateNotes }: TaskCardProps) {
+export function TaskCard({ task, accentColor, isExpanded = false, onToggle, onDelete, onUpdateNotes }: TaskCardProps) {
   const textareaRef = useRef<HTMLTextAreaElement>(null)
 
   useEffect(() => {
@@ -24,7 +24,7 @@ export function TaskCard({ task, accentColor, isExpanded, onToggle, onDelete, on
   const handleBlur = () => {
     const value = textareaRef.current?.value ?? ''
     if (value !== (task.notes ?? '')) {
-      onUpdateNotes(task.id, value)
+      onUpdateNotes?.(task.id, value)
     }
   }
 
@@ -84,6 +84,7 @@ export function TaskCard({ task, accentColor, isExpanded, onToggle, onDelete, on
       {isExpanded && (
         <textarea
           ref={textareaRef}
+          aria-label="Notes"
           defaultValue={task.notes ?? ''}
           onBlur={handleBlur}
           rows={3}
