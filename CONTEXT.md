@@ -14,6 +14,8 @@ An atomic piece of work. Belongs to exactly one date. Tasks can be toggled betwe
 
 A Task is either **open** (`doneAt` is null) or **done** (`doneAt` is set). When done, its title is displayed with strikethrough and an accent-colored checkmark.
 
+- **notes**: free-form multi-line text attached to the task. Editable inline when the task card is expanded. Not visible when the task is done. Auto-saved on blur.
+
 ## Week
 A rolling 7-day window: today through today+6. This is the primary view of the app. Each day is a column showing its tasks.
 
