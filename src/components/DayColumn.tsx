@@ -84,13 +84,13 @@ export function DayColumn({ date, today, tasks, onToggleTask, onDeleteTask, onMo
     <div
       role="region"
       aria-label={label}
-      className="flex flex-col gap-3"
+      className="flex flex-col gap-3 max-w-lg"
       onDragOver={handleDragOver}
       onDrop={handleDropOnContainer}
     >
       <div className="flex flex-col">
-        <span className="text-xl font-semibold text-zinc-900 dark:text-zinc-100">{label}</span>
-        <span className="text-base text-zinc-400 dark:text-zinc-500">{formatted}</span>
+        <span className="text-base font-semibold text-zinc-900 dark:text-zinc-100">{label}</span>
+        <span className="text-sm text-zinc-400 dark:text-zinc-500">{formatted}</span>
       </div>
 
       <div className="flex flex-col gap-1">
