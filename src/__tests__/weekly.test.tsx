@@ -393,6 +393,29 @@ describe('WeeklyView', () => {
     })
   })
 
+  it('keeps the card expanded when clicking inside the notes textarea', async () => {
+    const today = new Date().toISOString().split('T')[0]
+    const task = { id: '1', title: 'Buy milk', date: today, position: 0, created_at: new Date().toISOString(), done_at: null, notes: 'Some notes' }
+    const tasksEq = vi.fn().mockResolvedValue({ data: [task], error: null })
+    const tasksLte = vi.fn().mockReturnValue({ eq: tasksEq })
+    const tasksGte = vi.fn().mockReturnValue({ lte: tasksLte })
+    mocks.mockFrom.mockImplementation((table: string) => ({
+      select: table === 'tasks' ? vi.fn().mockReturnValue({ gte: tasksGte }) : table === 'user_profiles' ? mockProfile() : vi.fn(),
+    }))
+
+    renderWeeklyView()
+
+    const todayColumn = await screen.findByRole('region', { name: 'Today' })
+    const title = await within(todayColumn).findByText('Buy milk')
+    const card = title.closest('[data-task-id]')!
+    await userEvent.click(card)
+
+    const textarea = within(todayColumn).getByRole('textbox')
+    await userEvent.click(textarea)
+
+    expect(within(todayColumn).getByRole('textbox')).toBeInTheDocument()
+  })
+
   it('shows a collapsed indicator on tasks with notes', async () => {
     const today = new Date().toISOString().split('T')[0]
     const task = { id: '1', title: 'Buy milk', date: today, position: 0, created_at: new Date().toISOString(), done_at: null, notes: 'Some notes' }

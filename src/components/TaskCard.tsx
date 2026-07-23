@@ -44,7 +44,7 @@ export function TaskCard({ task, accentColor, isExpanded = false, onToggle, onDe
             <path d="M2 6l3 3 5-5" />
           </svg>
         </button>
-        <span className="flex-1 text-3xl text-zinc-500 dark:text-zinc-400 line-through truncate">{task.title}</span>
+        <span className="flex-1 text-[19px] text-zinc-500 dark:text-zinc-400 line-through">{task.title}</span>
         <button
           type="button"
           aria-label="Delete task"
@@ -68,7 +68,7 @@ export function TaskCard({ task, accentColor, isExpanded = false, onToggle, onDe
           onClick={(e) => { e.stopPropagation(); onToggle(task) }}
           className="shrink-0 w-4 h-4 rounded border border-zinc-300 dark:border-zinc-600 hover:border-accent-500 dark:hover:border-emerald-400 transition-colors"
         />
-        <span className="flex-1 text-3xl text-zinc-900 dark:text-zinc-100 truncate">{task.title}</span>
+        <span className="flex-1 text-[19px] text-zinc-900 dark:text-zinc-100">{task.title}</span>
         {!isExpanded && task.notes && (
           <span aria-label="Has notes" className="shrink-0 w-1.5 h-1.5 rounded-full" style={{ backgroundColor: ACCENT_PALETTE[accentColor].hex }} />
         )}
@@ -87,8 +87,9 @@ export function TaskCard({ task, accentColor, isExpanded = false, onToggle, onDe
           aria-label="Notes"
           defaultValue={task.notes ?? ''}
           onBlur={handleBlur}
+          onClick={(e) => e.stopPropagation()}
           rows={3}
-          className="w-full mt-2 rounded-lg border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 px-3 py-2 text-sm text-zinc-900 dark:text-zinc-100 placeholder:text-zinc-400 dark:placeholder:text-zinc-500 focus:outline-none focus:ring-2 focus:ring-accent-500/20 focus:border-accent-500 transition-colors resize-none"
+          className="w-full mt-2 rounded-lg border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 px-3 py-2 text-[17px] text-zinc-900 dark:text-zinc-100 placeholder:text-zinc-400 dark:placeholder:text-zinc-500 focus:outline-none focus:ring-2 focus:ring-accent-500/20 focus:border-accent-500 transition-colors resize-none"
         />
       )}
     </>

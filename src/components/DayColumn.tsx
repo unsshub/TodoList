@@ -103,7 +103,10 @@ export function DayColumn({ date, today, tasks, onToggleTask, onDeleteTask, onMo
             onDragOver={(e) => handleDragOverCard(e, i)}
             onDragLeave={handleDragLeaveCard}
             onDrop={(e) => handleDropOnCard(e, i)}
-            onClick={() => setExpandedId(expandedId === task.id ? null : task.id)}
+            onClick={(e) => {
+              if ((e.target as HTMLElement).tagName === 'TEXTAREA') return
+              setExpandedId(expandedId === task.id ? null : task.id)
+            }}
             className={`group flex flex-col px-2 py-1.5 rounded-lg hover:bg-zinc-100 dark:hover:bg-zinc-800/50 transition-colors ${dragOverIdx === i ? 'ring-2 ring-accent-500/50 dark:ring-emerald-500/50' : ''}`}
           >
             <TaskCard
