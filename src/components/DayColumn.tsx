@@ -33,12 +33,21 @@ export function DayColumn({ date, today, tasks, onToggleTask, onDeleteTask, onMo
   const label = getDayLabel(date, today)
   const formatted = formatDate(date)
   const [dragOverIdx, setDragOverIdx] = useState<number | null>(null)
-  const [expandedId, setExpandedId] = useState<string | null>(null)
+  const [expandedIds, setExpandedIds] = useState<Set<string>>(new Set())
+
+  const toggleExpanded = useCallback((id: string) => {
+    setExpandedIds((prev) => {
+      const next = new Set(prev)
+      if (next.has(id)) next.delete(id)
+      else next.add(id)
+      return next
+    })
+  }, [])
 
   const handleDragStart = useCallback((e: React.DragEvent, taskId: string) => {
     e.dataTransfer.setData('text/plain', taskId)
     e.dataTransfer.effectAllowed = 'move'
-    setExpandedId(null)
+    setExpandedIds(new Set())
   }, [])
 
   const handleDragOver = useCallback((e: React.DragEvent) => {
@@ -105,14 +114,14 @@ export function DayColumn({ date, today, tasks, onToggleTask, onDeleteTask, onMo
             onDrop={(e) => handleDropOnCard(e, i)}
             onClick={(e) => {
               if ((e.target as HTMLElement).tagName === 'TEXTAREA') return
-              setExpandedId(expandedId === task.id ? null : task.id)
+              toggleExpanded(task.id)
             }}
             className={`group flex flex-col px-2 py-1.5 rounded-lg hover:bg-zinc-100 dark:hover:bg-zinc-800/50 transition-colors ${dragOverIdx === i ? 'ring-2 ring-accent-500/50 dark:ring-emerald-500/50' : ''}`}
           >
             <TaskCard
               task={task}
               accentColor={accentColor}
-              isExpanded={expandedId === task.id}
+              isExpanded={expandedIds.has(task.id)}
               onToggle={onToggleTask}
               onDelete={onDeleteTask}
               onUpdateNotes={onUpdateNotes}
