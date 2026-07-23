@@ -6,6 +6,7 @@ export interface Task {
   done_at: string | null
   date: string
   position: number
+  notes?: string | null
 }
 
 export interface UserProfile {

@@ -1,6 +1,6 @@
 import { useState, useCallback } from 'react'
 import { calcInsertPosition } from '../lib/position'
-import { ACCENT_PALETTE } from '../lib/colors'
+import { TaskCard } from './TaskCard'
 import type { Task } from '../lib/types'
 import type { AccentColor } from '../lib/colors'
 
@@ -25,17 +25,20 @@ interface DayColumnProps {
   onToggleTask: (task: Task) => void
   onDeleteTask: (id: string) => void
   onMoveTask: (taskId: string, newDate: string, newPosition: number) => void
+  onUpdateNotes: (taskId: string, notes: string) => void
   accentColor?: AccentColor
 }
 
-export function DayColumn({ date, today, tasks, onToggleTask, onDeleteTask, onMoveTask, accentColor = 'blue' }: DayColumnProps) {
+export function DayColumn({ date, today, tasks, onToggleTask, onDeleteTask, onMoveTask, onUpdateNotes, accentColor = 'blue' }: DayColumnProps) {
   const label = getDayLabel(date, today)
   const formatted = formatDate(date)
   const [dragOverIdx, setDragOverIdx] = useState<number | null>(null)
+  const [expandedId, setExpandedId] = useState<string | null>(null)
 
   const handleDragStart = useCallback((e: React.DragEvent, taskId: string) => {
     e.dataTransfer.setData('text/plain', taskId)
     e.dataTransfer.effectAllowed = 'move'
+    setExpandedId(null)
   }, [])
 
   const handleDragOver = useCallback((e: React.DragEvent) => {
@@ -100,25 +103,17 @@ export function DayColumn({ date, today, tasks, onToggleTask, onDeleteTask, onMo
             onDragOver={(e) => handleDragOverCard(e, i)}
             onDragLeave={handleDragLeaveCard}
             onDrop={(e) => handleDropOnCard(e, i)}
-            className={`group flex items-center gap-2 px-2 py-1.5 rounded-lg hover:bg-zinc-100 dark:hover:bg-zinc-800/50 transition-colors cursor-grab active:cursor-grabbing ${dragOverIdx === i ? 'ring-2 ring-accent-500/50 dark:ring-emerald-500/50' : ''}`}
+            onClick={() => setExpandedId(expandedId === task.id ? null : task.id)}
+            className={`group flex flex-col px-2 py-1.5 rounded-lg hover:bg-zinc-100 dark:hover:bg-zinc-800/50 transition-colors ${dragOverIdx === i ? 'ring-2 ring-accent-500/50 dark:ring-emerald-500/50' : ''}`}
           >
-            <button
-              type="button"
-              role="checkbox"
-              aria-checked={false}
-              aria-label="Mark as done"
-              onClick={() => onToggleTask(task)}
-              className="shrink-0 w-4 h-4 rounded border border-zinc-300 dark:border-zinc-600 hover:border-accent-500 dark:hover:border-emerald-400 transition-colors"
+            <TaskCard
+              task={task}
+              accentColor={accentColor}
+              isExpanded={expandedId === task.id}
+              onToggle={onToggleTask}
+              onDelete={onDeleteTask}
+              onUpdateNotes={onUpdateNotes}
             />
-            <span className="flex-1 text-3xl text-zinc-900 dark:text-zinc-100 truncate">{task.title}</span>
-            <button
-              type="button"
-              aria-label="Delete task"
-              onClick={() => onDeleteTask(task.id)}
-              className="shrink-0 text-zinc-300 dark:text-zinc-600 hover:text-rose-500 dark:hover:text-rose-400 opacity-0 group-hover:opacity-100 transition-all text-xs"
-            >
-              ✕
-            </button>
           </div>
         ))}
         {doneTasks.length > 0 && openTasks.length > 0 && (
@@ -129,28 +124,7 @@ export function DayColumn({ date, today, tasks, onToggleTask, onDeleteTask, onMo
             key={task.id}
             className="group flex items-center gap-2 px-2 py-1.5 rounded-lg opacity-60 hover:opacity-100 transition-opacity"
           >
-            <button
-              type="button"
-              role="checkbox"
-              aria-checked={true}
-              aria-label="Mark as not done"
-              onClick={() => onToggleTask(task)}
-              className="shrink-0 w-4 h-4 rounded flex items-center justify-center transition-colors"
-              style={{ backgroundColor: ACCENT_PALETTE[accentColor].hex }}
-            >
-              <svg viewBox="0 0 12 12" className="w-2.5 h-2.5 text-white" fill="none" stroke="currentColor" strokeWidth="2">
-                <path d="M2 6l3 3 5-5" />
-              </svg>
-            </button>
-            <span className="flex-1 text-sm text-zinc-500 dark:text-zinc-400 line-through truncate">{task.title}</span>
-            <button
-              type="button"
-              aria-label="Delete task"
-              onClick={() => onDeleteTask(task.id)}
-              className="shrink-0 text-zinc-300 dark:text-zinc-600 hover:text-rose-500 dark:hover:text-rose-400 opacity-0 group-hover:opacity-100 transition-all text-xs"
-            >
-              ✕
-            </button>
+            <TaskCard task={task} accentColor={accentColor} onToggle={onToggleTask} onDelete={onDeleteTask} />
           </div>
         ))}
         {openTasks.length === 0 && doneTasks.length === 0 && (

@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react'
+import { render, screen, within, fireEvent, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
@@ -290,6 +290,143 @@ describe('WeeklyView', () => {
     })
     const tomorrowColumn = screen.getByRole('region', { name: 'Tomorrow' })
     expect(await within(tomorrowColumn).findByText('Buy milk')).toBeInTheDocument()
+  })
+
+  it('expands a task card on click to show notes textarea', async () => {
+    const today = new Date().toISOString().split('T')[0]
+    const task = { id: '1', title: 'Buy milk', date: today, position: 0, created_at: new Date().toISOString(), done_at: null, notes: 'Get 2% milk' }
+    const tasksEq = vi.fn().mockResolvedValue({ data: [task], error: null })
+    const tasksLte = vi.fn().mockReturnValue({ eq: tasksEq })
+    const tasksGte = vi.fn().mockReturnValue({ lte: tasksLte })
+    const mockSelectFn = vi.fn().mockReturnValue({ gte: tasksGte })
+    mocks.mockFrom.mockImplementation((table: string) => ({
+      select: table === 'tasks' ? mockSelectFn : table === 'user_profiles' ? mockProfile() : vi.fn(),
+    }))
+
+    renderWeeklyView()
+
+    const todayColumn = await screen.findByRole('region', { name: 'Today' })
+    const title = await within(todayColumn).findByText('Buy milk')
+    const card = title.closest('[data-task-id]')!
+    await userEvent.click(card)
+
+    const textarea = within(todayColumn).getByRole('textbox')
+    expect(textarea).toHaveValue('Get 2% milk')
+  })
+
+  it('expands a task card without notes to show empty textarea', async () => {
+    const today = new Date().toISOString().split('T')[0]
+    const task = { id: '1', title: 'Buy milk', date: today, position: 0, created_at: new Date().toISOString(), done_at: null, notes: null }
+    const tasksEq = vi.fn().mockResolvedValue({ data: [task], error: null })
+    const tasksLte = vi.fn().mockReturnValue({ eq: tasksEq })
+    const tasksGte = vi.fn().mockReturnValue({ lte: tasksLte })
+    const mockSelectFn = vi.fn().mockReturnValue({ gte: tasksGte })
+    mocks.mockFrom.mockImplementation((table: string) => ({
+      select: table === 'tasks' ? mockSelectFn : table === 'user_profiles' ? mockProfile() : vi.fn(),
+    }))
+
+    renderWeeklyView()
+
+    const todayColumn = await screen.findByRole('region', { name: 'Today' })
+    const title = await within(todayColumn).findByText('Buy milk')
+    const card = title.closest('[data-task-id]')!
+    await userEvent.click(card)
+
+    const textarea = within(todayColumn).getByRole('textbox')
+    expect(textarea).toHaveValue('')
+  })
+
+  it('saves notes on blur', async () => {
+    const today = new Date().toISOString().split('T')[0]
+    const task = { id: '1', title: 'Buy milk', date: today, position: 0, created_at: new Date().toISOString(), done_at: null, notes: '' }
+    const tasksEq = vi.fn().mockResolvedValue({ data: [task], error: null })
+    const tasksLte = vi.fn().mockReturnValue({ eq: tasksEq })
+    const tasksGte = vi.fn().mockReturnValue({ lte: tasksLte })
+    const mockSelectFn = vi.fn().mockReturnValue({ gte: tasksGte })
+    const mockUpdateEq = vi.fn().mockResolvedValue({ data: null, error: null })
+    const mockUpdate = vi.fn().mockReturnValue({ eq: mockUpdateEq })
+    mocks.mockFrom.mockImplementation((table: string) => ({
+      select: table === 'tasks' ? mockSelectFn : table === 'user_profiles' ? mockProfile() : vi.fn(),
+      update: table === 'tasks' ? mockUpdate : vi.fn(),
+    }))
+
+    renderWeeklyView()
+
+    const todayColumn = await screen.findByRole('region', { name: 'Today' })
+    const title = await within(todayColumn).findByText('Buy milk')
+    const card = title.closest('[data-task-id]')!
+    await userEvent.click(card)
+
+    const textarea = within(todayColumn).getByRole('textbox') as HTMLTextAreaElement
+    fireEvent.change(textarea, { target: { value: 'New notes content' } })
+    fireEvent.blur(textarea)
+
+    expect(mockUpdate).toHaveBeenCalledWith({ notes: 'New notes content' })
+  })
+
+  it('collapses an expanded task when dragged', async () => {
+    const today = new Date().toISOString().split('T')[0]
+    const task = { id: '1', title: 'Buy milk', date: today, position: 0, created_at: new Date().toISOString(), done_at: null, notes: 'Some notes' }
+    const tasksEq = vi.fn().mockResolvedValue({ data: [task], error: null })
+    const tasksLte = vi.fn().mockReturnValue({ eq: tasksEq })
+    const tasksGte = vi.fn().mockReturnValue({ lte: tasksLte })
+    mocks.mockFrom.mockImplementation((table: string) => ({
+      select: table === 'tasks' ? vi.fn().mockReturnValue({ gte: tasksGte }) : table === 'user_profiles' ? mockProfile() : vi.fn(),
+    }))
+
+    renderWeeklyView()
+
+    const todayColumn = await screen.findByRole('region', { name: 'Today' })
+    const title = await within(todayColumn).findByText('Buy milk')
+    const card = title.closest('[draggable]')!
+
+    await userEvent.click(card)
+    expect(within(todayColumn).getByRole('textbox')).toBeInTheDocument()
+
+    const dt = { setData: vi.fn(), getData: vi.fn(), types: [], clearData: vi.fn(), setDragImage: vi.fn(), effectAllowed: '' }
+    const dragStart = new Event('dragstart', { bubbles: true, cancelable: true })
+    Object.defineProperty(dragStart, 'dataTransfer', { value: dt })
+    card.dispatchEvent(dragStart)
+
+    await waitFor(() => {
+      expect(within(todayColumn).queryByRole('textbox')).not.toBeInTheDocument()
+    })
+  })
+
+  it('shows a collapsed indicator on tasks with notes', async () => {
+    const today = new Date().toISOString().split('T')[0]
+    const task = { id: '1', title: 'Buy milk', date: today, position: 0, created_at: new Date().toISOString(), done_at: null, notes: 'Some notes' }
+    const tasksEq = vi.fn().mockResolvedValue({ data: [task], error: null })
+    const tasksLte = vi.fn().mockReturnValue({ eq: tasksEq })
+    const tasksGte = vi.fn().mockReturnValue({ lte: tasksLte })
+    mocks.mockFrom.mockImplementation((table: string) => ({
+      select: table === 'tasks' ? vi.fn().mockReturnValue({ gte: tasksGte }) : table === 'user_profiles' ? mockProfile() : vi.fn(),
+    }))
+
+    renderWeeklyView()
+
+    const todayColumn = await screen.findByRole('region', { name: 'Today' })
+    const indicator = await within(todayColumn).findByLabelText('Has notes')
+    expect(indicator).toBeInTheDocument()
+  })
+
+  it('does not expand a done task on click', async () => {
+    const today = new Date().toISOString().split('T')[0]
+    const task = { id: '1', title: 'Buy milk', date: today, position: 0, created_at: new Date().toISOString(), done_at: new Date().toISOString(), notes: 'Some notes' }
+    const tasksEq = vi.fn().mockResolvedValue({ data: [task], error: null })
+    const tasksLte = vi.fn().mockReturnValue({ eq: tasksEq })
+    const tasksGte = vi.fn().mockReturnValue({ lte: tasksLte })
+    mocks.mockFrom.mockImplementation((table: string) => ({
+      select: table === 'tasks' ? vi.fn().mockReturnValue({ gte: tasksGte }) : table === 'user_profiles' ? mockProfile() : vi.fn(),
+    }))
+
+    renderWeeklyView()
+
+    const todayColumn = await screen.findByRole('region', { name: 'Today' })
+    const title = await within(todayColumn).findByText('Buy milk')
+    await userEvent.click(title)
+
+    expect(within(todayColumn).queryByRole('textbox')).not.toBeInTheDocument()
   })
 
   it('displays open tasks before done tasks', async () => {

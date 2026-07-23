@@ -70,5 +70,11 @@ export function useWeekTasks(startDate: string, endDate: string) {
     else setTasks((prev) => prev.map((t) => (t.id === taskId ? { ...t, date: newDate, position: newPosition } : t)))
   }
 
-  return { tasks: sortedTasks, loading, addTask, toggleTask, deleteTask, moveTask, fetchTasks }
+  const updateNotes = async (taskId: string, notes: string) => {
+    const { error } = await supabase.from('tasks').update({ notes }).eq('id', taskId)
+    if (error) console.error(error)
+    else setTasks((prev) => prev.map((t) => (t.id === taskId ? { ...t, notes } : t)))
+  }
+
+  return { tasks: sortedTasks, loading, addTask, toggleTask, deleteTask, moveTask, fetchTasks, updateNotes }
 }
