@@ -1,5 +1,5 @@
-import { useState, useCallback } from 'react'
-import { calcInsertPosition } from '../lib/position'
+import { useMemo } from 'react'
+import { useDraggable, useDroppable } from '@dnd-kit/core'
 import { TaskCard } from './TaskCard'
 import type { Task } from '../lib/types'
 import type { AccentColor } from '../lib/colors'
@@ -27,75 +27,76 @@ interface DayColumnProps {
   onMoveTask: (taskId: string, newDate: string, newPosition: number) => void
   onUpdateNotes: (taskId: string, notes: string) => void
   accentColor?: AccentColor
+  expandedIds: Set<string>
+  onToggleExpanded: (id: string) => void
 }
 
-export function DayColumn({ date, today, tasks, onToggleTask, onDeleteTask, onMoveTask, onUpdateNotes, accentColor = 'blue' }: DayColumnProps) {
-  const label = getDayLabel(date, today)
-  const formatted = formatDate(date)
-  const [dragOverIdx, setDragOverIdx] = useState<number | null>(null)
-  const [expandedIds, setExpandedIds] = useState<Set<string>>(new Set())
+function DraggableTask({
+  task,
+  accentColor,
+  isExpanded,
+  onToggle,
+  onDelete,
+  onUpdateNotes,
+  onToggleExpanded,
+}: {
+  task: Task
+  accentColor: AccentColor
+  isExpanded: boolean
+  onToggle: (task: Task) => void
+  onDelete: (id: string) => void
+  onUpdateNotes?: (taskId: string, notes: string) => void
+  onToggleExpanded: () => void
+}) {
+  const { attributes, listeners, setNodeRef, transform, isDragging } = useDraggable({
+    id: `task:${task.id}`,
+  })
 
-  const toggleExpanded = useCallback((id: string) => {
-    setExpandedIds((prev) => {
-      const next = new Set(prev)
-      if (next.has(id)) next.delete(id)
-      else next.add(id)
-      return next
-    })
-  }, [])
-
-  const handleDragStart = useCallback((e: React.DragEvent, taskId: string) => {
-    e.dataTransfer.setData('text/plain', taskId)
-    e.dataTransfer.effectAllowed = 'move'
-    setExpandedIds(new Set())
-  }, [])
-
-  const handleDragOver = useCallback((e: React.DragEvent) => {
-    e.preventDefault()
-    e.dataTransfer.dropEffect = 'move'
-  }, [])
-
-  const handleDropOnContainer = useCallback((e: React.DragEvent) => {
-    e.preventDefault()
-    setDragOverIdx(null)
-    const taskId = e.dataTransfer.getData('text/plain')
-    if (!taskId) return
-    if (!tasks.some((t) => t.id === taskId)) {
-      const newPos = tasks.length > 0 ? tasks[tasks.length - 1].position + 1 : 0
-      onMoveTask(taskId, date, newPos)
-    }
-  }, [tasks, date, onMoveTask])
-
-  const handleDragOverCard = useCallback((e: React.DragEvent, index: number) => {
-    e.preventDefault()
-    e.dataTransfer.dropEffect = 'move'
-    setDragOverIdx(index)
-  }, [])
-
-  const handleDragLeaveCard = useCallback(() => {
-    setDragOverIdx(null)
-  }, [])
-
-  const handleDropOnCard = useCallback((e: React.DragEvent, dropIndex: number) => {
-    e.preventDefault()
-    e.stopPropagation()
-    setDragOverIdx(null)
-    const taskId = e.dataTransfer.getData('text/plain')
-    if (!taskId) return
-    const newPos = calcInsertPosition(tasks, dropIndex)
-    onMoveTask(taskId, date, newPos)
-  }, [tasks, date, onMoveTask])
-
-  const openTasks = tasks.filter((t) => !t.done_at)
-  const doneTasks = tasks.filter((t) => t.done_at)
+  const style = transform
+    ? { transform: `translate3d(${transform.x}px, ${transform.y}px, 0)`, zIndex: 50 }
+    : undefined
 
   return (
     <div
+      ref={setNodeRef}
+      data-task-id={task.id}
+      onClick={onToggleExpanded}
+      className={`group flex flex-col px-2 py-1.5 rounded-lg hover:bg-zinc-100 dark:hover:bg-zinc-800/50 transition-colors ${isDragging ? 'opacity-40' : ''} touch-none`}
+      style={style}
+      {...listeners}
+      {...attributes}
+    >
+      <TaskCard
+        task={task}
+        accentColor={accentColor}
+        isExpanded={isExpanded}
+        onToggle={onToggle}
+        onDelete={onDelete}
+        onUpdateNotes={onUpdateNotes}
+      />
+    </div>
+  )
+}
+
+export function DayColumn({ date, today, tasks, onToggleTask, onDeleteTask, onUpdateNotes, accentColor = 'blue', expandedIds, onToggleExpanded }: DayColumnProps) {
+  const label = getDayLabel(date, today)
+  const formatted = formatDate(date)
+
+  const { setNodeRef: setColumnRef, isOver: isColumnOver } = useDroppable({
+    id: `day:${date}`,
+  })
+
+  const openTasks = useMemo(() => tasks.filter((t) => !t.done_at), [tasks])
+  const doneTasks = useMemo(() => tasks.filter((t) => t.done_at), [tasks])
+
+  const noTasks = openTasks.length === 0 && doneTasks.length === 0
+
+  return (
+    <div
+      ref={setColumnRef}
       role="region"
       aria-label={label}
-      className="flex flex-col gap-3 max-w-lg"
-      onDragOver={handleDragOver}
-      onDrop={handleDropOnContainer}
+      className={`flex flex-col gap-3 max-w-lg rounded-xl p-3 sm:p-4 transition-colors ${isColumnOver ? 'bg-accent-50/50 dark:bg-emerald-950/20 ring-2 ring-accent-500/30 dark:ring-emerald-500/30' : ''}`}
     >
       <div className="flex flex-col">
         <span className="text-base font-semibold text-zinc-900 dark:text-zinc-100">{label}</span>
@@ -103,30 +104,17 @@ export function DayColumn({ date, today, tasks, onToggleTask, onDeleteTask, onMo
       </div>
 
       <div className="flex flex-col gap-1">
-        {openTasks.map((task, i) => (
-          <div
+        {openTasks.map((task) => (
+          <DraggableTask
             key={task.id}
-            data-task-id={task.id}
-            draggable
-            onDragStart={(e) => handleDragStart(e, task.id)}
-            onDragOver={(e) => handleDragOverCard(e, i)}
-            onDragLeave={handleDragLeaveCard}
-            onDrop={(e) => handleDropOnCard(e, i)}
-            onClick={(e) => {
-              if ((e.target as HTMLElement).tagName === 'TEXTAREA') return
-              toggleExpanded(task.id)
-            }}
-            className={`group flex flex-col px-2 py-1.5 rounded-lg hover:bg-zinc-100 dark:hover:bg-zinc-800/50 transition-colors ${dragOverIdx === i ? 'ring-2 ring-accent-500/50 dark:ring-emerald-500/50' : ''}`}
-          >
-            <TaskCard
-              task={task}
-              accentColor={accentColor}
-              isExpanded={expandedIds.has(task.id)}
-              onToggle={onToggleTask}
-              onDelete={onDeleteTask}
-              onUpdateNotes={onUpdateNotes}
-            />
-          </div>
+            task={task}
+            accentColor={accentColor}
+            isExpanded={expandedIds.has(task.id)}
+            onToggle={onToggleTask}
+            onDelete={onDeleteTask}
+            onUpdateNotes={onUpdateNotes}
+            onToggleExpanded={() => onToggleExpanded(task.id)}
+          />
         ))}
         {doneTasks.length > 0 && openTasks.length > 0 && (
           <div className="h-px bg-zinc-200 dark:bg-zinc-700 my-1" />
@@ -139,7 +127,7 @@ export function DayColumn({ date, today, tasks, onToggleTask, onDeleteTask, onMo
             <TaskCard task={task} accentColor={accentColor} onToggle={onToggleTask} onDelete={onDeleteTask} />
           </div>
         ))}
-        {openTasks.length === 0 && doneTasks.length === 0 && (
+        {noTasks && (
           <p className="text-xs text-zinc-400 dark:text-zinc-500 italic">No tasks</p>
         )}
       </div>

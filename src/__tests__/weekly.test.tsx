@@ -10,6 +10,31 @@ const mocks = vi.hoisted(() => ({
   mockFrom: vi.fn(),
 }))
 
+let capturedOnDragEnd: ((event: any) => void) | null = null
+let capturedOnDragStart: (() => void) | null = null
+
+vi.mock('@dnd-kit/core', () => ({
+  DndContext: ({ onDragEnd, onDragStart, children }: any) => {
+    capturedOnDragEnd = onDragEnd
+    capturedOnDragStart = onDragStart
+    return <>{children}</>
+  },
+  useDraggable: () => ({
+    attributes: { role: 'button', tabIndex: 0, 'aria-roledescription': 'draggable' },
+    listeners: {},
+    setNodeRef: () => {},
+    transform: null,
+    isDragging: false,
+  }),
+  useDroppable: () => ({
+    setNodeRef: () => {},
+    isOver: false,
+  }),
+  PointerSensor: class {},
+  useSensor: (s: any) => s,
+  useSensors: (...s: any[]) => s[0],
+}))
+
 vi.mock('@supabase/supabase-js', () => ({
   createClient: () => ({
     auth: {
@@ -163,35 +188,12 @@ describe('WeeklyView', () => {
     }))
 
     renderWeeklyView()
+    await screen.findByText('Move me')
 
-    const todayColumn = await screen.findByRole('region', { name: 'Today' })
-    const tomorrowColumn = screen.getByRole('region', { name: 'Tomorrow' })
-
-    const checkbox = await within(todayColumn).findByRole('checkbox')
-    const taskCardDiv = checkbox.closest('[draggable]') || checkbox.parentElement!
-
-    const dt = {
-      setData: vi.fn(),
-      getData: vi.fn().mockReturnValue('1'),
-      types: [],
-      clearData: vi.fn(),
-      setDragImage: vi.fn(),
-      effectAllowed: '',
-    }
-
-    const dragStart = new Event('dragstart', { bubbles: true, cancelable: true })
-    Object.defineProperty(dragStart, 'dataTransfer', { value: dt })
-    taskCardDiv.dispatchEvent(dragStart)
-
-    expect(dt.setData).toHaveBeenCalledWith('text/plain', '1')
-
-    const dragOver = new Event('dragover', { bubbles: true, cancelable: true })
-    Object.defineProperty(dragOver, 'dataTransfer', { value: dt })
-    tomorrowColumn.dispatchEvent(dragOver)
-
-    const drop = new Event('drop', { bubbles: true, cancelable: true })
-    Object.defineProperty(drop, 'dataTransfer', { value: dt })
-    tomorrowColumn.dispatchEvent(drop)
+    capturedOnDragEnd!({
+      active: { id: '1' },
+      over: { id: `day:${tomorrow}` },
+    })
 
     expect(mockUpdate).toHaveBeenCalledWith(expect.objectContaining({ date: tomorrow }))
   })
@@ -213,30 +215,12 @@ describe('WeeklyView', () => {
     }))
 
     renderWeeklyView()
+    await screen.findByText('First')
 
-    const todayColumn = await screen.findByRole('region', { name: 'Today' })
-    const firstCard = await within(todayColumn).findByText('First')
-    const taskCardDiv = firstCard.closest('[draggable]')!
-
-    const secondCard = await within(todayColumn).findByText('Second')
-    const secondCardDiv = secondCard.closest('[draggable]')!
-
-    const dt = {
-      setData: vi.fn(),
-      getData: vi.fn().mockReturnValue('1'),
-      types: [],
-      clearData: vi.fn(),
-      setDragImage: vi.fn(),
-      effectAllowed: '',
-    }
-
-    const dragStart = new Event('dragstart', { bubbles: true, cancelable: true })
-    Object.defineProperty(dragStart, 'dataTransfer', { value: dt })
-    taskCardDiv.dispatchEvent(dragStart)
-
-    const drop = new Event('drop', { bubbles: true, cancelable: true })
-    Object.defineProperty(drop, 'dataTransfer', { value: dt })
-    secondCardDiv.dispatchEvent(drop)
+    capturedOnDragEnd!({
+      active: { id: '1' },
+      over: { id: 'task:2' },
+    })
 
     expect(mockUpdate).toHaveBeenCalledWith(expect.objectContaining({ date: today, position: expect.any(Number) }))
   })
@@ -378,15 +362,12 @@ describe('WeeklyView', () => {
 
     const todayColumn = await screen.findByRole('region', { name: 'Today' })
     const title = await within(todayColumn).findByText('Buy milk')
-    const card = title.closest('[draggable]')!
+    const card = title.closest('[data-task-id]')!
 
     await userEvent.click(card)
     expect(within(todayColumn).getByRole('textbox')).toBeInTheDocument()
 
-    const dt = { setData: vi.fn(), getData: vi.fn(), types: [], clearData: vi.fn(), setDragImage: vi.fn(), effectAllowed: '' }
-    const dragStart = new Event('dragstart', { bubbles: true, cancelable: true })
-    Object.defineProperty(dragStart, 'dataTransfer', { value: dt })
-    card.dispatchEvent(dragStart)
+    capturedOnDragStart!()
 
     await waitFor(() => {
       expect(within(todayColumn).queryByRole('textbox')).not.toBeInTheDocument()

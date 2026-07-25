@@ -37,10 +37,10 @@ export function TaskCard({ task, accentColor, isExpanded = false, onToggle, onDe
           aria-checked={true}
           aria-label="Mark as not done"
           onClick={(e) => { e.stopPropagation(); onToggle(task) }}
-          className="shrink-0 w-4 h-4 rounded flex items-center justify-center transition-colors"
+          className="shrink-0 w-5 h-5 sm:w-4 sm:h-4 rounded flex items-center justify-center transition-colors"
           style={{ backgroundColor: ACCENT_PALETTE[accentColor].hex }}
         >
-          <svg viewBox="0 0 12 12" className="w-2.5 h-2.5 text-white" fill="none" stroke="currentColor" strokeWidth="2">
+          <svg viewBox="0 0 12 12" className="w-3 h-3 sm:w-2.5 sm:h-2.5 text-white" fill="none" stroke="currentColor" strokeWidth="2">
             <path d="M2 6l3 3 5-5" />
           </svg>
         </button>
@@ -49,7 +49,7 @@ export function TaskCard({ task, accentColor, isExpanded = false, onToggle, onDe
           type="button"
           aria-label="Delete task"
           onClick={(e) => { e.stopPropagation(); onDelete(task.id) }}
-          className="shrink-0 text-zinc-300 dark:text-zinc-600 hover:text-rose-500 dark:hover:text-rose-400 opacity-0 group-hover:opacity-100 transition-all text-xs"
+          className="shrink-0 text-zinc-300 dark:text-zinc-600 hover:text-rose-500 dark:hover:text-rose-400 transition-all text-xs"
         >
           ✕
         </button>
@@ -66,7 +66,7 @@ export function TaskCard({ task, accentColor, isExpanded = false, onToggle, onDe
           aria-checked={false}
           aria-label="Mark as done"
           onClick={(e) => { e.stopPropagation(); onToggle(task) }}
-          className="shrink-0 w-4 h-4 rounded border border-zinc-300 dark:border-zinc-600 hover:border-accent-500 dark:hover:border-emerald-400 transition-colors"
+          className="shrink-0 w-5 h-5 sm:w-4 sm:h-4 rounded border border-zinc-300 dark:border-zinc-600 hover:border-accent-500 dark:hover:border-emerald-400 transition-colors"
         />
         <span className="flex-1 text-[19px] text-zinc-900 dark:text-zinc-100">{task.title}</span>
         {!isExpanded && task.notes && (
@@ -76,7 +76,7 @@ export function TaskCard({ task, accentColor, isExpanded = false, onToggle, onDe
           type="button"
           aria-label="Delete task"
           onClick={(e) => { e.stopPropagation(); onDelete(task.id) }}
-          className="shrink-0 text-zinc-300 dark:text-zinc-600 hover:text-rose-500 dark:hover:text-rose-400 opacity-0 group-hover:opacity-100 transition-all text-xs"
+          className="shrink-0 text-zinc-300 dark:text-zinc-600 hover:text-rose-500 dark:hover:text-rose-400 transition-all text-xs"
         >
           ✕
         </button>
