@@ -64,7 +64,7 @@ export function WeeklyView() {
     const { active, over } = event
     if (!over) return
 
-    const taskId = active.id as string
+    const taskId = (active.id as string).slice(5)
     if (!taskId) return
 
     const overId = over.id as string
