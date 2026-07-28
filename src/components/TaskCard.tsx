@@ -11,9 +11,10 @@ export interface TaskCardProps {
   onDelete: (id: string) => void
   onUpdateNotes?: (taskId: string, notes: string) => void
   onUpdateTitle?: (taskId: string, title: string) => void
+  onCopy?: (task: Task) => void
 }
 
-export function TaskCard({ task, accentColor, isExpanded = false, onToggle, onDelete, onUpdateNotes, onUpdateTitle }: TaskCardProps) {
+export function TaskCard({ task, accentColor, isExpanded = false, onToggle, onDelete, onUpdateNotes, onUpdateTitle, onCopy }: TaskCardProps) {
   const [isEditing, setIsEditing] = useState(false)
   const [editValue, setEditValue] = useState('')
   const [showError, setShowError] = useState(false)
@@ -137,6 +138,19 @@ export function TaskCard({ task, accentColor, isExpanded = false, onToggle, onDe
           >
             <svg viewBox="0 0 16 16" className="w-3.5 h-3.5" fill="none" stroke="currentColor" strokeWidth="1.5">
               <path d="M11.5 1.5l3 3L5 14H2v-3l9.5-9.5z" />
+            </svg>
+          </button>
+        )}
+        {!isEditing && (
+          <button
+            type="button"
+            aria-label="Copy task"
+            onClick={(e) => { e.stopPropagation(); onCopy?.(task) }}
+            className="shrink-0 text-zinc-300 dark:text-zinc-600 hover:text-zinc-500 dark:hover:text-zinc-400 transition-all text-xs opacity-0 group-hover:opacity-100"
+          >
+            <svg viewBox="0 0 16 16" className="w-3.5 h-3.5" fill="none" stroke="currentColor" strokeWidth="1.5">
+              <rect x="3" y="2" width="10" height="12" rx="1" />
+              <rect x="6" y="5" width="7" height="9" rx="0.5" />
             </svg>
           </button>
         )}

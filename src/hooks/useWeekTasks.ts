@@ -86,14 +86,14 @@ export function useWeekTasks(startDate: string, endDate: string) {
     fetchTasks()
   }, [user, startDate, endDate])
 
-  const addTask = async (title: string, date: string) => {
+  const addTask = async (title: string, date: string, notes?: string) => {
     if (!title.trim() || !user) return
     const maxPos = tasks
       .filter((t) => t.date === date && !t.done_at)
       .reduce((max, t) => Math.max(max, t.position), -1)
     const { data } = await supabase
       .from('tasks')
-      .insert({ title: title.trim(), date, user_id: user.id, position: maxPos + 1 })
+      .insert({ title: title.trim(), date, user_id: user.id, position: maxPos + 1, notes: notes ?? null })
       .select()
       .single()
     if (data) {
@@ -142,3 +142,5 @@ export function useWeekTasks(startDate: string, endDate: string) {
 
   return { tasks: sortedTasks, loading, addTask, toggleTask, deleteTask, moveTask, fetchTasks, updateNotes, updateTitle }
 
+
+}
