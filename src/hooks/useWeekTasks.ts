@@ -141,4 +141,4 @@ export function useWeekTasks(startDate: string, endDate: string) {
   }
 
   return { tasks: sortedTasks, loading, addTask, toggleTask, deleteTask, moveTask, fetchTasks, updateNotes, updateTitle }
-}
+

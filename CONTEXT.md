@@ -16,6 +16,8 @@ A Task is either **open** (`doneAt` is null) or **done** (`doneAt` is set). When
 
 - **notes**: free-form multi-line text attached to the task. Editable inline when the task card is expanded. Not visible when the task is done. Auto-saved on blur.
 
+A Task's **title** is editable after creation. An always-visible pencil icon on open task cards triggers inline editing: the title becomes an input, saved on Enter/blur, cancelled on Escape. Empty titles are rejected with a visual hint and reverted.
+
 ## Week
 A rolling 7-day window: today through today+6. This is the primary view of the app. Each day is a column showing its tasks.
 

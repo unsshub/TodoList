@@ -23,7 +23,7 @@ function getWeekDates(todayStr: string): string[] {
 export function WeeklyView() {
   const todayStr = getTodayStr()
   const dates = getWeekDates(todayStr)
-  const { tasks, addTask, toggleTask, deleteTask, moveTask, updateNotes } = useWeekTasks(dates[0], dates[6])
+  const { tasks, addTask, toggleTask, deleteTask, moveTask, updateNotes, updateTitle } = useWeekTasks(dates[0], dates[6])
   const { accentColor } = useUserProfile()
   const [title, setTitle] = useState('')
   const [selectedDate, setSelectedDate] = useState(todayStr)
@@ -64,7 +64,7 @@ export function WeeklyView() {
     const { active, over } = event
     if (!over) return
 
-    const taskId = active.id as string
+    const taskId = (active.id as string).slice(5)
     if (!taskId) return
 
     const overId = over.id as string
@@ -142,8 +142,9 @@ export function WeeklyView() {
               onToggleTask={toggleTask}
               onDeleteTask={deleteTask}
               onMoveTask={moveTask}
-              onUpdateNotes={updateNotes}
-              accentColor={accentColor}
+onUpdateNotes={updateNotes}
+               onUpdateTitle={updateTitle}
+               accentColor={accentColor}
               expandedIds={expandedIds}
               onToggleExpanded={handleToggleExpanded}
             />

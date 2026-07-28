@@ -191,7 +191,7 @@ describe('WeeklyView', () => {
     await screen.findByText('Move me')
 
     capturedOnDragEnd!({
-      active: { id: '1' },
+      active: { id: 'task:1' },
       over: { id: `day:${tomorrow}` },
     })
 
@@ -218,7 +218,7 @@ describe('WeeklyView', () => {
     await screen.findByText('First')
 
     capturedOnDragEnd!({
-      active: { id: '1' },
+      active: { id: 'task:1' },
       over: { id: 'task:2' },
     })
 

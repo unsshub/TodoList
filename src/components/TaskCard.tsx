@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { ACCENT_PALETTE } from '../lib/colors'
 import type { Task } from '../lib/types'
 import type { AccentColor } from '../lib/colors'
@@ -10,10 +10,15 @@ export interface TaskCardProps {
   onToggle: (task: Task) => void
   onDelete: (id: string) => void
   onUpdateNotes?: (taskId: string, notes: string) => void
+  onUpdateTitle?: (taskId: string, title: string) => void
 }
 
-export function TaskCard({ task, accentColor, isExpanded = false, onToggle, onDelete, onUpdateNotes }: TaskCardProps) {
+export function TaskCard({ task, accentColor, isExpanded = false, onToggle, onDelete, onUpdateNotes, onUpdateTitle }: TaskCardProps) {
+  const [isEditing, setIsEditing] = useState(false)
+  const [editValue, setEditValue] = useState('')
+  const [showError, setShowError] = useState(false)
   const textareaRef = useRef<HTMLTextAreaElement>(null)
+  const inputRef = useRef<HTMLInputElement>(null)
 
   useEffect(() => {
     if (isExpanded && textareaRef.current) {
@@ -21,10 +26,51 @@ export function TaskCard({ task, accentColor, isExpanded = false, onToggle, onDe
     }
   }, [isExpanded])
 
+  useEffect(() => {
+    if (isEditing && inputRef.current) {
+      inputRef.current.focus()
+      inputRef.current.select()
+    }
+  }, [isEditing])
+
   const handleBlur = () => {
     const value = textareaRef.current?.value ?? ''
     if (value !== (task.notes ?? '')) {
       onUpdateNotes?.(task.id, value)
+    }
+  }
+
+  const startEditing = () => {
+    setEditValue(task.title)
+    setShowError(false)
+    setIsEditing(true)
+  }
+
+  const cancelEditing = () => {
+    setIsEditing(false)
+    setEditValue('')
+    setShowError(false)
+  }
+
+  const saveTitle = () => {
+    const trimmed = editValue.trim()
+    if (!trimmed) {
+      setShowError(true)
+      return
+    }
+    if (trimmed !== task.title) {
+      onUpdateTitle?.(task.id, trimmed)
+    }
+    setIsEditing(false)
+    setShowError(false)
+  }
+
+  const handleTitleKeyDown = (e: React.KeyboardEvent) => {
+    if (e.key === 'Enter') {
+      e.preventDefault()
+      saveTitle()
+    } else if (e.key === 'Escape') {
+      cancelEditing()
     }
   }
 
@@ -68,8 +114,33 @@ export function TaskCard({ task, accentColor, isExpanded = false, onToggle, onDe
           onClick={(e) => { e.stopPropagation(); onToggle(task) }}
           className="shrink-0 w-5 h-5 sm:w-4 sm:h-4 rounded border border-zinc-300 dark:border-zinc-600 hover:border-accent-500 dark:hover:border-emerald-400 transition-colors"
         />
-        <span className="flex-1 text-[19px] text-zinc-900 dark:text-zinc-100">{task.title}</span>
-        {!isExpanded && task.notes && (
+        {isEditing ? (
+          <input
+            ref={inputRef}
+            type="text"
+            value={editValue}
+            onChange={(e) => { setEditValue(e.target.value); setShowError(false) }}
+            onKeyDown={handleTitleKeyDown}
+            onBlur={saveTitle}
+            onClick={(e) => e.stopPropagation()}
+            className={`flex-1 text-[19px] bg-transparent text-zinc-900 dark:text-zinc-100 outline-none border-b-2 ${showError ? 'border-red-500' : 'border-accent-500 dark:border-emerald-400'} transition-colors`}
+          />
+        ) : (
+          <span className="flex-1 text-[19px] text-zinc-900 dark:text-zinc-100">{task.title}</span>
+        )}
+        {!isEditing && (
+          <button
+            type="button"
+            aria-label="Edit title"
+            onClick={(e) => { e.stopPropagation(); startEditing() }}
+            className="shrink-0 text-zinc-300 dark:text-zinc-600 hover:text-zinc-500 dark:hover:text-zinc-400 transition-all text-xs opacity-0 group-hover:opacity-100"
+          >
+            <svg viewBox="0 0 16 16" className="w-3.5 h-3.5" fill="none" stroke="currentColor" strokeWidth="1.5">
+              <path d="M11.5 1.5l3 3L5 14H2v-3l9.5-9.5z" />
+            </svg>
+          </button>
+        )}
+        {!isEditing && task.notes && (
           <span aria-label="Has notes" className="shrink-0 w-1.5 h-1.5 rounded-full" style={{ backgroundColor: ACCENT_PALETTE[accentColor].hex }} />
         )}
         <button
