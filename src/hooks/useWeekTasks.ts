@@ -1,16 +1,10 @@
-import { useEffect, useState, useCallback } from 'react'
+import { useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/auth'
 import type { Task } from '../lib/types'
 
 function getTodayStr(): string {
   return new Date().toISOString().split('T')[0]
-}
-
-function getYesterdayStr(today: string): string {
-  const d = new Date(today + 'T00:00:00')
-  d.setDate(d.getDate() - 1)
-  return d.toISOString().split('T')[0]
 }
 
 function getTomorrowStr(today: string): string {
