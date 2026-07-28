@@ -27,6 +27,9 @@ interface DayColumnProps {
   onMoveTask: (taskId: string, newDate: string, newPosition: number) => void
   onUpdateNotes: (taskId: string, notes: string) => void
   onUpdateTitle?: (taskId: string, title: string) => void
+  onCopy?: (task: Task) => void
+  copiedTask?: Task | null
+  onPasteTask?: (task: Task, targetDate: string) => void
   accentColor?: AccentColor
   expandedIds: Set<string>
   onToggleExpanded: (id: string) => void
@@ -40,6 +43,7 @@ function DraggableTask({
   onDelete,
   onUpdateNotes,
   onUpdateTitle,
+  onCopy,
   onToggleExpanded,
 }: {
   task: Task
@@ -49,6 +53,7 @@ function DraggableTask({
   onDelete: (id: string) => void
   onUpdateNotes?: (taskId: string, notes: string) => void
   onUpdateTitle?: (taskId: string, title: string) => void
+  onCopy?: (task: Task) => void
   onToggleExpanded: () => void
 }) {
   const { attributes, listeners, setNodeRef, transform, isDragging } = useDraggable({
@@ -77,12 +82,13 @@ function DraggableTask({
         onDelete={onDelete}
         onUpdateNotes={onUpdateNotes}
         onUpdateTitle={onUpdateTitle}
+        onCopy={onCopy}
       />
     </div>
   )
 }
 
-export function DayColumn({ date, today, tasks, onToggleTask, onDeleteTask, onUpdateNotes, onUpdateTitle, accentColor = 'blue', expandedIds, onToggleExpanded }: DayColumnProps) {
+export function DayColumn({ date, today, tasks, onToggleTask, onDeleteTask, onUpdateNotes, onUpdateTitle, onCopy, copiedTask, onPasteTask, accentColor = 'blue', expandedIds, onToggleExpanded }: DayColumnProps) {
   const label = getDayLabel(date, today)
   const formatted = formatDate(date)
 
@@ -103,7 +109,19 @@ export function DayColumn({ date, today, tasks, onToggleTask, onDeleteTask, onUp
       className={`flex flex-col gap-3 max-w-lg rounded-xl p-3 sm:p-4 transition-colors ${isColumnOver ? 'bg-accent-50/50 dark:bg-emerald-950/20 ring-2 ring-accent-500/30 dark:ring-emerald-500/30' : ''}`}
     >
       <div className="flex flex-col">
-        <span className="text-base font-semibold text-zinc-900 dark:text-zinc-100">{label}</span>
+        <div className="flex items-center gap-2">
+          <span className="text-base font-semibold text-zinc-900 dark:text-zinc-100">{label}</span>
+          {copiedTask && copiedTask.date !== date && (
+            <button
+              type="button"
+              aria-label="Paste task"
+              onClick={(e) => { e.stopPropagation(); onPasteTask?.(copiedTask, date) }}
+              className="text-xs font-medium text-accent-500 dark:text-emerald-400 hover:underline"
+            >
+              Paste
+            </button>
+          )}
+        </div>
         <span className="text-sm text-zinc-400 dark:text-zinc-500">{formatted}</span>
       </div>
 
@@ -118,6 +136,7 @@ export function DayColumn({ date, today, tasks, onToggleTask, onDeleteTask, onUp
             onDelete={onDeleteTask}
             onUpdateNotes={onUpdateNotes}
             onUpdateTitle={onUpdateTitle}
+            onCopy={onCopy}
             onToggleExpanded={() => onToggleExpanded(task.id)}
           />
         ))}

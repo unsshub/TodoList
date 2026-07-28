@@ -27,6 +27,9 @@ A per-user preference record stored in Supabase. Contains the user's chosen **ac
 ## Display Order
 Within a day, Tasks are sorted: **open first, done after** (each group by `position` ascending, then `createdAt` descending).
 
+## Task Clipboard
+An open Task can be copied to another day. A copy icon on each open task card sets the clipboard (title + notes). While holding a task, all day columns except the source day show a **Paste** button. Clicking it creates a new Task on that day at the bottom of its open tasks. The clipboard persists across pastes and clears on page refresh or when a new task is copied.
+
 ## Task Transfer (Auto-Rollover)
 Undone Tasks are automatically moved forward when their date passes. Two triggers:
 

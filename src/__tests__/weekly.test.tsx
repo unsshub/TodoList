@@ -271,6 +271,7 @@ describe('WeeklyView', () => {
       date: tomorrow,
       user_id: 'user-1',
       position: 0,
+      notes: null,
     })
     const tomorrowColumn = screen.getByRole('region', { name: 'Tomorrow' })
     expect(await within(tomorrowColumn).findByText('Buy milk')).toBeInTheDocument()

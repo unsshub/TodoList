@@ -1,7 +1,8 @@
-import { useState, useCallback } from 'react'
+import { useState, useCallback, useEffect } from 'react'
 import { DndContext, PointerSensor, useSensor, useSensors } from '@dnd-kit/core'
 import { DayColumn } from './DayColumn'
 import { useWeekTasks } from '../hooks/useWeekTasks'
+import type { Task } from '../lib/types'
 import { useUserProfile } from '../hooks/useUserProfile'
 import { ACCENT_PALETTE } from '../lib/colors'
 import { calcInsertPosition } from '../lib/position'
@@ -28,6 +29,14 @@ export function WeeklyView() {
   const [title, setTitle] = useState('')
   const [selectedDate, setSelectedDate] = useState(todayStr)
   const [expandedIds, setExpandedIds] = useState<Set<string>>(new Set())
+  const [copiedTask, setCopiedTask] = useState<Task | null>(null)
+  const [copiedToast, setCopiedToast] = useState(false)
+
+  useEffect(() => {
+    if (!copiedToast) return
+    const id = setTimeout(() => setCopiedToast(false), 2000)
+    return () => clearTimeout(id)
+  }, [copiedToast])
 
   const pointerSensor = useSensor(PointerSensor, {
     activationConstraint: { distance: 5 },
@@ -95,6 +104,15 @@ export function WeeklyView() {
     }
   }, [tasks, moveTask])
 
+  const handleCopy = useCallback((task: Task) => {
+    setCopiedTask(task)
+    setCopiedToast(true)
+  }, [])
+
+  const handlePaste = useCallback(async (task: Task, targetDate: string) => {
+    await addTask(task.title, targetDate, task.notes ?? undefined)
+  }, [addTask])
+
   return (
     <div>
       <div className="flex items-center justify-between mb-6">
@@ -103,6 +121,11 @@ export function WeeklyView() {
             Plan your week
           </h1>
           <p className="text-sm text-zinc-400 dark:text-zinc-500">{today}</p>
+          {copiedToast && (
+            <p className="text-sm text-emerald-500 dark:text-emerald-400 mt-1 animate-pulse">
+              Copied{'\u00A0'}:{'\u00A0'}{copiedTask?.title}
+            </p>
+          )}
         </div>
       </div>
 
@@ -145,6 +168,9 @@ export function WeeklyView() {
 onUpdateNotes={updateNotes}
                onUpdateTitle={updateTitle}
                accentColor={accentColor}
+               copiedTask={copiedTask}
+               onPasteTask={handlePaste}
+            onCopy={handleCopy}
               expandedIds={expandedIds}
               onToggleExpanded={handleToggleExpanded}
             />
