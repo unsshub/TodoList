@@ -26,3 +26,9 @@ A per-user preference record stored in Supabase. Contains the user's chosen **ac
 
 ## Display Order
 Within a day, Tasks are sorted: **open first, done after** (each group by `position` ascending, then `createdAt` descending).
+
+## Task Transfer (Auto-Rollover)
+Undone Tasks are automatically moved forward when their date passes. Two triggers:
+
+1. **On app load**: if today's date differs from the user's last visit date (stored in localStorage), undone Tasks from yesterday get their `date` updated to today.
+2. **Midnight cutoff** (while the app is open): at 00:00, undone Tasks from today get their `date` updated to tomorrow.
