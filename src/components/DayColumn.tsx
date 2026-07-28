@@ -26,6 +26,7 @@ interface DayColumnProps {
   onDeleteTask: (id: string) => void
   onMoveTask: (taskId: string, newDate: string, newPosition: number) => void
   onUpdateNotes: (taskId: string, notes: string) => void
+  onUpdateTitle?: (taskId: string, title: string) => void
   accentColor?: AccentColor
   expandedIds: Set<string>
   onToggleExpanded: (id: string) => void
@@ -38,6 +39,7 @@ function DraggableTask({
   onToggle,
   onDelete,
   onUpdateNotes,
+  onUpdateTitle,
   onToggleExpanded,
 }: {
   task: Task
@@ -46,6 +48,7 @@ function DraggableTask({
   onToggle: (task: Task) => void
   onDelete: (id: string) => void
   onUpdateNotes?: (taskId: string, notes: string) => void
+  onUpdateTitle?: (taskId: string, title: string) => void
   onToggleExpanded: () => void
 }) {
   const { attributes, listeners, setNodeRef, transform, isDragging } = useDraggable({
@@ -73,12 +76,13 @@ function DraggableTask({
         onToggle={onToggle}
         onDelete={onDelete}
         onUpdateNotes={onUpdateNotes}
+        onUpdateTitle={onUpdateTitle}
       />
     </div>
   )
 }
 
-export function DayColumn({ date, today, tasks, onToggleTask, onDeleteTask, onUpdateNotes, accentColor = 'blue', expandedIds, onToggleExpanded }: DayColumnProps) {
+export function DayColumn({ date, today, tasks, onToggleTask, onDeleteTask, onUpdateNotes, onUpdateTitle, accentColor = 'blue', expandedIds, onToggleExpanded }: DayColumnProps) {
   const label = getDayLabel(date, today)
   const formatted = formatDate(date)
 
@@ -113,6 +117,7 @@ export function DayColumn({ date, today, tasks, onToggleTask, onDeleteTask, onUp
             onToggle={onToggleTask}
             onDelete={onDeleteTask}
             onUpdateNotes={onUpdateNotes}
+            onUpdateTitle={onUpdateTitle}
             onToggleExpanded={() => onToggleExpanded(task.id)}
           />
         ))}
