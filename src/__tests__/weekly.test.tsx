@@ -4,6 +4,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { AuthProvider } from '../lib/auth'
 import { WeeklyView } from '../components/WeeklyView'
+import { getTodayStr, addDays } from '../lib/dates'
 
 const mocks = vi.hoisted(() => ({
   mockGetSession: vi.fn(),
@@ -106,7 +107,7 @@ describe('WeeklyView', () => {
   })
 
   it('places tasks in the correct day section', async () => {
-    const today = new Date().toISOString().split('T')[0]
+    const today = getTodayStr()
     const task = { id: '1', title: 'Task today', date: today, position: 0, created_at: new Date().toISOString(), done_at: null }
     const tasksEq = vi.fn().mockResolvedValue({ data: [task], error: null })
     const tasksLte = vi.fn().mockReturnValue({ eq: tasksEq })
@@ -122,7 +123,7 @@ describe('WeeklyView', () => {
   })
 
   it('toggles a task done and shows strikethrough', async () => {
-    const today = new Date().toISOString().split('T')[0]
+    const today = getTodayStr()
     const task = { id: '1', title: 'Buy milk', date: today, position: 0, created_at: new Date().toISOString(), done_at: null }
     const tasksEq = vi.fn().mockResolvedValue({ data: [task], error: null })
     const tasksLte = vi.fn().mockReturnValue({ eq: tasksEq })
@@ -148,7 +149,7 @@ describe('WeeklyView', () => {
   })
 
   it('deletes a task', async () => {
-    const today = new Date().toISOString().split('T')[0]
+    const today = getTodayStr()
     const task = { id: '1', title: 'Buy milk', date: today, position: 0, created_at: new Date().toISOString(), done_at: null }
     const tasksEq = vi.fn().mockResolvedValue({ data: [task], error: null })
     const tasksLte = vi.fn().mockReturnValue({ eq: tasksEq })
@@ -174,8 +175,8 @@ describe('WeeklyView', () => {
   })
 
   it('moves a task to a different day on drop', async () => {
-    const today = new Date().toISOString().split('T')[0]
-    const tomorrow = new Date(Date.now() + 86400000).toISOString().split('T')[0]
+    const today = getTodayStr()
+    const tomorrow = addDays(today, 1)
     const task = { id: '1', title: 'Move me', date: today, position: 0, created_at: new Date().toISOString(), done_at: null }
     const tasksEq = vi.fn().mockResolvedValue({ data: [task], error: null })
     const tasksLte = vi.fn().mockReturnValue({ eq: tasksEq })
@@ -199,7 +200,7 @@ describe('WeeklyView', () => {
   })
 
   it('reorders a task within the same day on drop', async () => {
-    const today = new Date().toISOString().split('T')[0]
+    const today = getTodayStr()
     const tasks = [
       { id: '1', title: 'First', date: today, position: 0, created_at: new Date().toISOString(), done_at: null },
       { id: '2', title: 'Second', date: today, position: 10, created_at: new Date().toISOString(), done_at: null },
@@ -235,7 +236,7 @@ describe('WeeklyView', () => {
     const input = screen.getByPlaceholderText(/add task/i)
     expect(input).toBeInTheDocument()
 
-    const datePicker = screen.getByDisplayValue(new Date().toISOString().split('T')[0])
+    const datePicker = screen.getByDisplayValue(getTodayStr())
     expect(datePicker).toBeInTheDocument()
     expect(datePicker).toHaveAttribute('type', 'date')
 
@@ -244,8 +245,8 @@ describe('WeeklyView', () => {
   })
 
   it('creates a task on form submit with the selected date', async () => {
-    const today = new Date().toISOString().split('T')[0]
-    const tomorrow = new Date(Date.now() + 86400000).toISOString().split('T')[0]
+    const today = getTodayStr()
+    const tomorrow = addDays(today, 1)
     const newTask = { id: 'new-1', title: 'Buy milk', date: tomorrow, position: 0, created_at: new Date().toISOString(), done_at: null }
     const mockSingle = vi.fn().mockResolvedValue({ data: newTask, error: null })
     const mockSelectOnInsert = vi.fn().mockReturnValue({ single: mockSingle })
@@ -278,7 +279,7 @@ describe('WeeklyView', () => {
   })
 
   it('expands a task card on click to show notes textarea', async () => {
-    const today = new Date().toISOString().split('T')[0]
+    const today = getTodayStr()
     const task = { id: '1', title: 'Buy milk', date: today, position: 0, created_at: new Date().toISOString(), done_at: null, notes: 'Get 2% milk' }
     const tasksEq = vi.fn().mockResolvedValue({ data: [task], error: null })
     const tasksLte = vi.fn().mockReturnValue({ eq: tasksEq })
@@ -300,7 +301,7 @@ describe('WeeklyView', () => {
   })
 
   it('expands a task card without notes to show empty textarea', async () => {
-    const today = new Date().toISOString().split('T')[0]
+    const today = getTodayStr()
     const task = { id: '1', title: 'Buy milk', date: today, position: 0, created_at: new Date().toISOString(), done_at: null, notes: null }
     const tasksEq = vi.fn().mockResolvedValue({ data: [task], error: null })
     const tasksLte = vi.fn().mockReturnValue({ eq: tasksEq })
@@ -322,7 +323,7 @@ describe('WeeklyView', () => {
   })
 
   it('saves notes on blur', async () => {
-    const today = new Date().toISOString().split('T')[0]
+    const today = getTodayStr()
     const task = { id: '1', title: 'Buy milk', date: today, position: 0, created_at: new Date().toISOString(), done_at: null, notes: '' }
     const tasksEq = vi.fn().mockResolvedValue({ data: [task], error: null })
     const tasksLte = vi.fn().mockReturnValue({ eq: tasksEq })
@@ -350,7 +351,7 @@ describe('WeeklyView', () => {
   })
 
   it('collapses an expanded task when dragged', async () => {
-    const today = new Date().toISOString().split('T')[0]
+    const today = getTodayStr()
     const task = { id: '1', title: 'Buy milk', date: today, position: 0, created_at: new Date().toISOString(), done_at: null, notes: 'Some notes' }
     const tasksEq = vi.fn().mockResolvedValue({ data: [task], error: null })
     const tasksLte = vi.fn().mockReturnValue({ eq: tasksEq })
@@ -376,7 +377,7 @@ describe('WeeklyView', () => {
   })
 
   it('keeps the card expanded when clicking inside the notes textarea', async () => {
-    const today = new Date().toISOString().split('T')[0]
+    const today = getTodayStr()
     const task = { id: '1', title: 'Buy milk', date: today, position: 0, created_at: new Date().toISOString(), done_at: null, notes: 'Some notes' }
     const tasksEq = vi.fn().mockResolvedValue({ data: [task], error: null })
     const tasksLte = vi.fn().mockReturnValue({ eq: tasksEq })
@@ -399,7 +400,7 @@ describe('WeeklyView', () => {
   })
 
   it('shows a collapsed indicator on tasks with notes', async () => {
-    const today = new Date().toISOString().split('T')[0]
+    const today = getTodayStr()
     const task = { id: '1', title: 'Buy milk', date: today, position: 0, created_at: new Date().toISOString(), done_at: null, notes: 'Some notes' }
     const tasksEq = vi.fn().mockResolvedValue({ data: [task], error: null })
     const tasksLte = vi.fn().mockReturnValue({ eq: tasksEq })
@@ -416,7 +417,7 @@ describe('WeeklyView', () => {
   })
 
   it('does not expand a done task on click', async () => {
-    const today = new Date().toISOString().split('T')[0]
+    const today = getTodayStr()
     const task = { id: '1', title: 'Buy milk', date: today, position: 0, created_at: new Date().toISOString(), done_at: new Date().toISOString(), notes: 'Some notes' }
     const tasksEq = vi.fn().mockResolvedValue({ data: [task], error: null })
     const tasksLte = vi.fn().mockReturnValue({ eq: tasksEq })
@@ -435,7 +436,7 @@ describe('WeeklyView', () => {
   })
 
   it('displays open tasks before done tasks', async () => {
-    const today = new Date().toISOString().split('T')[0]
+    const today = getTodayStr()
     const tasks = [
       { id: '1', title: 'Done task', date: today, position: 0, created_at: new Date().toISOString(), done_at: new Date().toISOString() },
       { id: '2', title: 'Open task', date: today, position: 0, created_at: new Date().toISOString(), done_at: null },

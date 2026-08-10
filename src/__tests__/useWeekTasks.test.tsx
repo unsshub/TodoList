@@ -1,7 +1,8 @@
 import { renderHook, waitFor } from '@testing-library/react'
-import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { AuthProvider } from '../lib/auth'
 import { useWeekTasks } from '../hooks/useWeekTasks'
+import { addDays, getTodayStr } from '../lib/dates'
 import type { ReactNode } from 'react'
 
 const mocks = vi.hoisted(() => ({
@@ -30,6 +31,56 @@ describe('useWeekTasks', () => {
       data: { session: { user: { id: 'user-1', email: 'test@test.com' } } },
       error: null,
     })
+  })
+
+  afterEach(() => {
+    localStorage.clear()
+  })
+
+  it('catches up all past-dated undone tasks on load when last visit is stale', async () => {
+    const today = getTodayStr()
+    const threeDaysAgo = addDays(today, -3)
+    localStorage.setItem('lastVisitDate', threeDaysAgo)
+
+    const mockIs = vi.fn().mockResolvedValue({ data: null, error: null })
+    const mockUserEq = vi.fn().mockReturnValue({ is: mockIs })
+    const mockLt = vi.fn().mockReturnValue({ eq: mockUserEq })
+    const mockUpdate = vi.fn().mockReturnValue({ lt: mockLt })
+    const mockEq = vi.fn().mockResolvedValue({ data: [], error: null })
+    const mockLte = vi.fn().mockReturnValue({ eq: mockEq })
+    const mockGte = vi.fn().mockReturnValue({ lte: mockLte })
+    const mockSelect = vi.fn().mockReturnValue({ gte: mockGte })
+    mocks.mockFrom.mockImplementation((table: string) => ({
+      select: table === 'tasks' ? mockSelect : vi.fn(),
+      update: table === 'tasks' ? mockUpdate : vi.fn(),
+    }))
+
+    renderHook(() => useWeekTasks(today, addDays(today, 6)), { wrapper })
+
+    await waitFor(() => expect(mockUpdate).toHaveBeenCalledWith({ date: today }))
+    expect(mockLt).toHaveBeenCalledWith('date', today)
+    expect(mockUserEq).toHaveBeenCalledWith('user_id', 'user-1')
+    expect(mockIs).toHaveBeenCalledWith('done_at', null)
+  })
+
+  it('does not issue a rollover update when the user already visited today', async () => {
+    const today = getTodayStr()
+    localStorage.setItem('lastVisitDate', today)
+
+    const mockUpdate = vi.fn()
+    const mockEq = vi.fn().mockResolvedValue({ data: [], error: null })
+    const mockLte = vi.fn().mockReturnValue({ eq: mockEq })
+    const mockGte = vi.fn().mockReturnValue({ lte: mockLte })
+    const mockSelect = vi.fn().mockReturnValue({ gte: mockGte })
+    mocks.mockFrom.mockImplementation((table: string) => ({
+      select: table === 'tasks' ? mockSelect : vi.fn(),
+      update: table === 'tasks' ? mockUpdate : vi.fn(),
+    }))
+
+    renderHook(() => useWeekTasks(today, addDays(today, 6)), { wrapper })
+
+    await waitFor(() => expect(mockSelect).toHaveBeenCalled())
+    expect(mockUpdate).not.toHaveBeenCalled()
   })
 
   it('queries tasks for the given date range', async () => {

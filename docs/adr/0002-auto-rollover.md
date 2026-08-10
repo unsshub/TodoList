@@ -17,12 +17,17 @@ The alternatives were:
 ## Decision
 
 Use client-side hybrid approach:
-- On mount: compare `localStorage.lastVisitDate` with today; if different, move undone tasks from yesterday to today.
+- On mount: compare `localStorage.lastVisitDate` with today; if different, move **all undone tasks dated before today** onto today (catch-up), not just yesterday's.
 - Schedule `setTimeout` for midnight: move undone tasks from today to tomorrow, then `setInterval` every 24h thereafter.
-- Only yesterday's tasks roll forward (not older dates).
+- "Today" is derived from the local calendar date (see `src/lib/dates.ts`) so rollover lands on the correct day in non-UTC timezones.
 
 ## Consequences
 
 - No server cost or cron setup needed.
-- If the tab is never opened and the PC is off for multiple days, only the most recent yesterday's tasks roll forward each time the app is opened.
-- Depends on the device clock being correct.
+- A user returning after any number of days finds all unfinished tasks moved forward to the current day — no task is stranded on a past date outside the visible week.
+- Rollover is idempotent: once past-dated undone tasks have been moved forward, later loads find nothing to move.
+- Depends on the device clock and `localStorage.lastVisitDate` being correct.
+
+## Revision (2026-08-10)
+
+Supersedes the earlier "only the most recent yesterday's tasks roll forward" behavior, which left tasks on intermediate days stranded on past dates and invisible to the Week view (which only shows today through today+6). Confirmed reproduction: a user away multiple days had 23 tasks remaining in Supabase spread across past dates while the app appeared empty. Rollover now catches up all past-dated undone tasks.
