@@ -1,16 +1,11 @@
 import { useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/auth'
+import { getTodayStr, addDays } from '../lib/dates'
 import type { Task } from '../lib/types'
 
-function getTodayStr(): string {
-  return new Date().toISOString().split('T')[0]
-}
-
 function getTomorrowStr(today: string): string {
-  const d = new Date(today + 'T00:00:00')
-  d.setDate(d.getDate() + 1)
-  return d.toISOString().split('T')[0]
+  return addDays(today, 1)
 }
 
 export function useWeekTasks(startDate: string, endDate: string) {
@@ -29,13 +24,24 @@ export function useWeekTasks(startDate: string, endDate: string) {
     fetchTasks()
   }
 
-  // On mount: check localStorage for last visit and rollover if needed
+  const catchUpTasks = async (targetDate: string) => {
+    if (!user) return
+    await supabase
+      .from('tasks')
+      .update({ date: targetDate })
+      .lt('date', targetDate)
+      .eq('user_id', user.id)
+      .is('done_at', null)
+    fetchTasks()
+  }
+
+  // On mount: check localStorage for last visit and catch up all past-dated undone tasks
   useEffect(() => {
     if (!user) return
     const today = getTodayStr()
     const lastVisit = localStorage.getItem('lastVisitDate')
     if (lastVisit && lastVisit < today) {
-      rolloverTasks(lastVisit, today)
+      catchUpTasks(today)
     }
     localStorage.setItem('lastVisitDate', today)
   }, [user])

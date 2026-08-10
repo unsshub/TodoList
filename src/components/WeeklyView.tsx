@@ -6,19 +6,10 @@ import type { Task } from '../lib/types'
 import { useUserProfile } from '../hooks/useUserProfile'
 import { ACCENT_PALETTE } from '../lib/colors'
 import { calcInsertPosition } from '../lib/position'
-
-function getTodayStr(): string {
-  const d = new Date()
-  return d.toISOString().split('T')[0]
-}
+import { getTodayStr, addDays } from '../lib/dates'
 
 function getWeekDates(todayStr: string): string[] {
-  const today = new Date(todayStr + 'T00:00:00')
-  return Array.from({ length: 7 }, (_, i) => {
-    const d = new Date(today)
-    d.setDate(today.getDate() + i)
-    return d.toISOString().split('T')[0]
-  })
+  return Array.from({ length: 7 }, (_, i) => addDays(todayStr, i))
 }
 
 export function WeeklyView() {
