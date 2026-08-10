@@ -35,3 +35,10 @@ Undone Tasks are automatically moved forward when their date passes. Two trigger
 
 1. **On app load**: if today's date differs from the user's last visit date (stored in localStorage), undone Tasks from yesterday get their `date` updated to today.
 2. **Midnight cutoff** (while the app is open): at 00:00, undone Tasks from today get their `date` updated to tomorrow.
+
+### Known limitation (INVESTIGATED 2026-08-10)
+Rollover moves forward **only the single most recent day** (the last visit date), not every past date. Tasks dated on intermediate days (e.g., you were away 2+ days) are left on their old past dates. Because the **Week** view only fetches `today → today+6`, those Tasks disappear from the app even though they still exist in the database. This is not deletion — it is a visibility gap.
+
+Confirmed reproduction: user away multiple days; 23 Tasks remained in Supabase spread across several past dates while the app appeared empty.
+
+Proposed fix: on app load, catch up *all* undone Tasks with `date < today` to today (not just the last visit date). Secondary concern: date math mixes UTC (`toISOString()`) and local time for the midnight cutoff, which can shift rollover by a day in non-UTC timezones.
